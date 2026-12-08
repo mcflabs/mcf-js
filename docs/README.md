@@ -35,7 +35,7 @@ When the service cannot be reached, the library lets everyone through.
 
 - [Options](options.md): every option, and the decisions that are yours: which requests are
   covered, the visitor's address behind a proxy, and logged-in accounts.
-- [Protection policy](policy.md): the thresholds, and how to change them safely.
+- [Protection settings](policy.md): the limits, and where to change them.
 - [The page script](page-script.md): what it handles by itself, and the two helpers for your own
   page code.
 

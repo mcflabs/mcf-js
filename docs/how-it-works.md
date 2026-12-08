@@ -37,42 +37,59 @@ Logging in or out, or a change of network, does not ask again for something alre
 
 ## The background sync
 
-Once at start and then every 5 seconds (`syncEveryMs`), the library sends one request to the
-service. It carries what was counted since the last one and brings back the decisions. So a
-decision reaches all your server processes within about two syncs of being made. Until then a few
-more pages are served.
+Once at start and then every 5 seconds, the library sends one request to the service. It carries
+what was counted since the last one and brings back the decisions and the site's configuration. So
+a decision, or a setting changed in the dashboard, reaches all your server processes within about
+two syncs. Until then a few more pages are served.
+
+The sync runs on a timer, one at a time. A visitor's request never starts one and never waits for
+one.
 
 ### What is sent
 
 - Per session or account: how many pages were served and how many requests were refused.
 - Per network address: how many pages, and how many new sessions.
-- Your configured `siteOrigin` and [policy](policy.md).
+- Your configured `siteOrigin`, and the revision of the site's settings this process last took.
 - While you run a page test: which of its steps this server saw.
 
 No addresses of pages, no headers and no bodies are sent. An account id from `accountId` is
 scrambled with your secret first. The request is signed with your secret.
+
+### What comes back
+
+- The decisions: who must verify.
+- The configuration: the revision of the site's settings, how long decisions may be used without
+  hearing from the service, how often to sync, and whether pages may report how they are used.
+
+The configuration is kept in memory and replaced as a whole. An answer that cannot be read
+changes nothing and is asked for again. An older revision than the one in use is left aside.
 
 ### What it costs your server
 
 - **Memory.** At most 5000 visitors and 5000 addresses waiting to be reported, and at most 5000
   decisions. What does not fit is not reported, and is counted as dropped.
 - **Retries.** A report that gets no answer is sent again, three times in all, then given up.
+  After a failed sync the wait before the next one doubles each time, up to a minute, with a
+  random part so that many processes do not all ask at once. The first success brings the usual
+  pace back.
 - **Shutdown.** The timer never keeps your server running when it would otherwise stop. A restart
   loses what was not sent yet, which only means that slightly too few pages are counted.
 
 ## When the service cannot be reached
 
-Decisions go stale 30 seconds (`freshForMs`) after the last successful sync. From then on everyone
-is let through, also visitors who were being refused. When the service is back, open requirements
-apply again.
+Decisions go stale 30 seconds after the last successful sync. From then on everyone is let
+through, also visitors who were being refused, and pages are no longer asked to report how they
+are used. A failed sync never makes a decision last longer and never asks anyone to verify. When
+the service is back, open requirements apply again.
 
 A process that has just started is in the same state until its first sync, which usually takes
-less than a second.
+less than a second. It serves requests meanwhile.
 
 ## Several server processes
 
 Every process reports its own counts, and enforces from its own copy of the decisions. Give every
-process the same site key, secret, policy and `siteOrigin`.
+process the same site key, secret and `siteOrigin`. The settings come from the service, so every
+process gets the same ones.
 [A deployment](hosted.md) has more on this.
 
 ## Cookies
@@ -103,7 +120,7 @@ check.health();
 | `truncated` | `true` when more visitors must verify than the cache holds, so some are not asked. |
 | `dropped` | Activity that was thrown away because a buffer was full. |
 | `uncertainBatches` | Reports that were given up without an answer. Their counts may or may not have arrived. |
-| `policyVersion`, `activePolicyVersion`, `policyStatus` | See [Protection policy](policy.md#seeing-which-policy-is-in-force). |
+| `configRevision` | The revision of the site's settings this process last took. See [Protection settings](policy.md#seeing-what-is-in-force). |
 
 The dashboard shows whether a server is syncing and the result of your page test. It does not
 show these numbers.

@@ -6,8 +6,8 @@ const { cleanIp, ipGroup } = require("./lib/ip");
 const { createDecisionCache } = require("./lib/decisions");
 const { createActivityBuffer } = require("./lib/activity");
 const { createSync } = require("./lib/sync");
+const { createSettings } = require("./lib/settings");
 const { readOrigin } = require("./lib/origin");
-const { readPolicy } = require("./lib/policy");
 const { STATUS_PATH, createAnswers } = require("./lib/answers");
 const setup = require("./lib/setup");
 
@@ -39,8 +39,9 @@ function pickFunction(value, fallback) {
   return typeof value === "function" ? value : fallback;
 }
 
-function pickNumber(value, fallback) {
-  return Number.isFinite(value) && value > 0 ? value : fallback;
+// A time the website set in its own code, or null when it left it to the service.
+function pickNumber(value) {
+  return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 function mcf(options) {
@@ -65,19 +66,19 @@ function mcf(options) {
 
   const siteOrigin = readOrigin(options.siteOrigin);
   if (siteOrigin === null) throw new Error("MCF siteOrigin must be an HTTP(S) origin, such as https://www.example.com, without a path");
-  const policy = readPolicy(options.policy);
   const site = { siteKey: siteKey, secret: secret, siteOrigin: siteOrigin };
   const answers = createAnswers(serviceUrl, siteKey);
-  const cache = createDecisionCache(pickNumber(options.freshForMs, 30000));
+  const settings = createSettings({
+    freshForMs: pickNumber(options.freshForMs), syncEveryMs: pickNumber(options.syncEveryMs)
+  });
+  const cache = createDecisionCache(settings.freshForMs);
   const buffer = createActivityBuffer();
   const sync = createSync({
     siteKey: siteKey,
     secret: secret,
     reportUrl: reportUrl,
-    siteOrigin: siteOrigin,
-    policy,
-    syncEveryMs: pickNumber(options.syncEveryMs, 5000)
-  }, buffer, cache);
+    siteOrigin: siteOrigin
+  }, buffer, cache, settings);
 
   function secureFor(req) {
     return options.secureCookies === true || Boolean(req.socket && req.socket.encrypted);
@@ -195,7 +196,7 @@ function mcf(options) {
       required: open.length > 0 || rehearsal,
       ...(confirmPage ? { confirmSetup: true } : {}),
       ticket: signToken("ticket", siteKey, data, secret),
-      collect: policy.behaviourCollection && cache.collectsBehaviour()
+      collect: settings.collect(now)
     });
   }
 
@@ -340,9 +341,7 @@ function mcf(options) {
       dropped: buffer.dropped(),
       uncertainBatches: sync.uncertainBatches(),
       lastAppliedAt: cache.appliedAt(),
-      policyVersion: policy.version,
-      activePolicyVersion: sync.activePolicyVersion(),
-      policyStatus: sync.policyStatus()
+      configRevision: settings.revision()
     };
   };
 

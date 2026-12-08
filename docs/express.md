@@ -84,8 +84,8 @@ If either does not happen, see [When it does not work](troubleshooting.md).
 
 ## Next
 
-- Protection starts with the default thresholds. To change them, see
-  [Protection policy](policy.md).
+- Protection starts with the default limits. You change them in the dashboard: see
+  [Protection settings](policy.md).
 - If your visitors log in, pass `accountId` so pages are counted per account. That and the other
   choices are in [Options](options.md).
 - If your pages load data in the background, see [The page script](page-script.md).

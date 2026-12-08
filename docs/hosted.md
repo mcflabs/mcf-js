@@ -82,7 +82,8 @@ Every process reports its own counts, and a decision holds for the whole site. E
 from its own copy of the decisions, refreshed every few seconds. So a decision reaches every process
 within about two syncs, and a solved captcha is accepted by every process at once.
 
-Give every process the same `siteKey`, `secret`, `policy` (with the same `version`) and `siteOrigin`.
+Give every process the same `siteKey`, `secret` and `siteOrigin`. The site's settings come from
+the service with each sync, so every process runs under the same ones.
 
 The page test needs nothing extra here. Its state travels in signed cookies, so its steps can be
 answered by different processes.

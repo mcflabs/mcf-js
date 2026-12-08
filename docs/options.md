@@ -31,14 +31,14 @@ server starts and not when a visitor arrives.
 | `accountId(req)` | Returns your own id of the logged-in account as a text, or nothing. |
 | `clientIp(req)` | Returns the visitor's network address. Default: `req.socket.remoteAddress`. |
 | `secureCookies` | `true` to always mark the library's cookies `Secure`. Default: only when the connection itself is HTTPS. |
-| `policy` | The thresholds. See [Protection policy](policy.md). |
-| `syncEveryMs` | How often the library syncs with the service. Default 5000. |
-| `freshForMs` | How long decisions are used without hearing from the service. Default 30000. |
+| `syncEveryMs` | How often the library syncs with the service. Leave it out and the service says; 5000 until it has. |
+| `freshForMs` | How long decisions are used without hearing from the service. Leave it out and the service says; 30000 until it has. |
 
 With the default `countResponse`, stylesheets, images, redirects, errors and `304 Not Modified` do
 not count as content.
 
-Choose `freshForMs` longer than `syncEveryMs`, with room for a slow network and a retry. A longer
+You rarely need to set the last two. If you do, your value stays in force on that server. Choose
+`freshForMs` longer than `syncEveryMs`, with room for a slow network and a retry. A longer
 sync interval means less traffic and slower decisions. A longer freshness time means the library
 keeps refusing for longer when the service cannot be reached.
 

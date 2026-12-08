@@ -26,7 +26,7 @@ The documentation is in [docs/](docs/README.md).
 | [First run with plain Node](docs/node-http.md) | the same, without a framework |
 | [Checking that it works](docs/page-test.md) | the two results in the dashboard, and the page test |
 | [Options](docs/options.md) | every option, covered requests, the visitor's address, accounts |
-| [Protection policy](docs/policy.md) | the thresholds, and how to change them |
+| [Protection settings](docs/policy.md) | the limits, and where to change them |
 | [The page script](docs/page-script.md) | `mcf.fetch`, `mcf.verify`, and what the script reports |
 | [On your own computer](docs/local.md) | `localhost` and Docker |
 | [A deployment](docs/hosted.md) | public origin, proxy, several server processes |
@@ -81,7 +81,7 @@ No protection settings are needed for a first run. The default thresholds apply.
 | File | What it does |
 |---|---|
 | `index.js` | the middleware: identifies the visitor, lets a request through or refuses it |
-| `lib/policy.js` | checks and fills in the protection policy |
+| `lib/settings.js` | the configuration the service gives with each sync |
 | `lib/identity.js` | the identity cookie, the receipt cookie, the account key |
 | `lib/decisions.js` | the copy of the service's decisions |
 | `lib/activity.js` | what was counted and not reported yet |

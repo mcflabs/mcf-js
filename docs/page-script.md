@@ -75,7 +75,7 @@ if (response.status === 403 && response.headers.get("MCF-Verification") === "req
 
 ## What it reports
 
-When [`behaviourCollection`](policy.md) is on, which is the default, the script reports how the
+When [collection](policy.md) is on in the dashboard, which is the default, the script reports how the
 page is used: pointer movement, clicks, key presses and changes to fields, with their timing, and
 the path of the page.
 
