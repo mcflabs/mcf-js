@@ -1,8 +1,8 @@
 # Make Captcha Fun for Node.js
 
 `make-captcha-fun-js` is the server library for Make Captcha Fun. It runs inside your own Node.js
-server, counts what each visitor reads, and asks only the heavy readers to verify by playing one
-short game. Everyone else never sees it.
+server, counts what each visitor reads, and asks heavy readers and visitors that show signs of
+automation to verify by playing one short game.
 
 ## How the pieces fit
 
@@ -16,7 +16,7 @@ Three parts work together:
 - **The page script** is one `<script>` line in your page layout. When your server says a visitor
   must verify, it lays the captcha over the page and lets them carry on afterwards.
 
-When the service cannot be reached, the library lets everyone through.
+When the service cannot be reached, or cannot offer a captcha, the library lets everyone through.
 
 ## What you need
 
@@ -35,7 +35,9 @@ When the service cannot be reached, the library lets everyone through.
 
 - [Options](options.md): every option, and the decisions that are yours: which requests are
   covered, the visitor's address behind a proxy, and logged-in accounts.
-- [Protection settings](policy.md): the limits, and where to change them.
+- [Protection settings](policy.md): the `policy` option, with every setting, its default, and how to
+  change it safely.
+- [Bot checks](bot-checks.md): the clear signs of a bot that act at once, verified search crawlers, and what leaves your server.
 - [The page script](page-script.md): what it handles by itself, and the two helpers for your own
   page code.
 
@@ -44,6 +46,8 @@ When the service cannot be reached, the library lets everyone through.
 - [On your own computer](local.md): what is particular about `localhost` and Docker.
 - [A deployment](hosted.md): the public origin, a proxy in front, several server processes.
 - [When it does not work](troubleshooting.md): find the step that is stuck.
+- [Privacy on your site](privacy.md): what is collected, what masking does not hide, and what to tell
+  your visitors.
 
 ## Understand it
 

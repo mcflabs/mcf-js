@@ -40,15 +40,19 @@ the container, `localhost` is the container itself.
 
 ## Before the first sync, and when the sync stops
 
-The library never makes a visitor wait for the service, and never refuses on old information:
+The library never refuses on old information, and a visitor waits for the service only at the start
+of a process, for a bounded time:
 
-- A server that has just started lets every request through until its first sync has finished. That
-  takes a moment, not minutes.
-- A server whose last sync is more than 30 seconds old (`freshForMs`) lets every request through until
-  the next one succeeds.
+- A server that has just started holds the requests it covers until its first sync is answered, and
+  then judges them. That takes a moment. If the service does not answer within 3 seconds
+  (`startupWaitMs`), it lets every request through until a sync succeeds.
+- A server whose last sync failed, or is more than 30 seconds old (`freshForMs`), lets every request
+  through until the next one succeeds.
 
-While developing you restart your server often, so you meet the first state often. The dashboard's
-"Server connected" line and the time of the last sync tell you which state you are in. A page test in
+While developing you restart your server often, so you meet the first state often: with the service
+running, the first page after a restart is judged like any other; with the service stopped, it comes
+3 seconds late. The dashboard's "Server connected" line and the time of the last sync tell you which
+state you are in. A page test in
 either state serves your page without a captcha, and the dashboard says so.
 
 ## Cookies on plain HTTP

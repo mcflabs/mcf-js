@@ -25,15 +25,79 @@ service any more, or uses a secret that was regenerated since.
 
 ## A server that syncs but refuses nobody
 
-There are two states in which a server lets every request through. Both are on purpose: your visitors
-are never locked out because of a problem on our side.
+There are four states in which a server lets every request through. All are on purpose: your
+visitors should not be locked out because of a problem on our side, and off means off.
 
-- **Before the first sync.** A process that has just started has no decisions yet. This ends when its
-  first sync has finished, usually within a second.
-- **Stale.** The last sync is more than 30 seconds old (`freshForMs`). This lasts until a sync succeeds.
+- **Turned off.** Make Captcha Fun is [turned off](policy.md#turning-make-captcha-fun-off) for the
+  site in the dashboard. `check.health().enabled` is `false`. Nothing is judged, counted or collected
+  until it is turned back on.
+- **No first sync.** A process that has just started holds its first requests until its first sync is
+  answered, usually within a second. If no answer comes within 3 seconds (`startupWaitMs`), it serves
+  them and lets everyone through until a sync succeeds. `check.health().startup` is then `timed_out`.
+- **Not in touch.** The last sync failed, or the last answer this server could use is more than 30 seconds
+  old (`freshForMs`). This lasts until a sync succeeds. If `lastSyncAt` keeps moving while `fresh` is `false`,
+  answers arrive but cannot be used: look for a proxy that changes them, or update the library.
+- **No captcha.** The service answers but says that it cannot offer a captcha at the moment. Refusals
+  stop too. `check.health()` has `fresh: true` and `captchaAvailable: false`. It ends by itself within a
+  sync or two after the captcha is back.
 
-`check.health().fresh` is `false` in both. If you restart your server and at once open a page, you are
-in the first state.
+`check.health().fresh` is `false` in "No first sync" and "Not in touch". If you restart your server and at once open a page, the page
+waits for the first sync and is then judged like any other
+([When a server starts](how-it-works.md#when-a-server-starts)).
+
+## A server that asks for captchas but lets plain bots through
+
+`check.health().rules` should be `ready`. `missing` or `unreadable` means this process does not hold
+the bot lists that the [request checks](bot-checks.md) match against, so a bot that runs no script
+is not recognised by its request; requirements that are already open still apply. It asks for the
+lists again with every sync. If it stays that way, the service and the library do not fit together:
+update the library.
+
+## A changed policy has no effect
+
+Look at `check.health().policyStatus` ([Changing the policy](policy.md#changing-the-policy)):
+
+| `state` | What it means |
+|---|---|
+| `applied` | The policy in this server's code is in force. A setting you removed from it keeps its last value; write the value you want |
+| `stale` | A higher `revision` was applied before, by a newer deployment or by another one with the same site key. Use a higher number than `policyStatus.revision` |
+| `conflict` | The policy was changed but its `revision` was not. Raise it |
+| `policyStatus` is `null` | This server has no `policy`, has not completed a sync yet, its policy was refused, or the service is [too old to support one](policy.md#moving-from-dashboard-settings). If `fresh` is `false` as well, see [A server that syncs but refuses nobody](#a-server-that-syncs-but-refuses-nobody) |
+
+If your server stops at start with an error about `policy`, a name in it is unknown, a value is out of
+range or `revision` is missing.
+
+## Protection works, but there are no replays or browser signs
+
+First check that your [policy](policy.md#all-settings) and the settings the dashboard shows do not have
+`behaviourCollection` or `sessionReplay` off.
+
+Reports need a [link between the page and your server](how-it-works.md#a-page-and-its-reports). Open
+one of your pages, and look at it in the browser's network panel:
+
+| Check | How |
+|---|---|
+| The page came through the library | Its response has a `Server-Timing` header with an entry named `mcf`. Without it: the page is outside `protect`, is not a successful `GET` answered as `text/html`, came from a cache, was loaded ahead of time (prefetch or prerender), a proxy removed the header, or the server has no fresh sync or the site is off |
+| The browser sends the link back | The request to `/_mcf/status` has an `MCF-Page` header. If not, the browser may not expose the entry: browsers can limit this to HTTPS and `localhost` |
+| Your server accepts it | The status answer has a `pageId`. If not: the page's token expired while the tab was hidden or the computer slept, the page was sent almost 12 hours ago or more, the site's settings changed since it was sent, the session cookie is missing, or `siteOrigin` is not the address in the address bar. Load the page again |
+| The reports get through | Requests to the service's `/v1/detection/` are not blocked by your Content-Security-Policy or by a browser extension |
+
+`check.health().pageReports` counts what became of recent pages
+([Health](how-it-works.md#health)). A few `missing` are normal: visitors close pages early, block
+scripts or lose their connection.
+
+**A replay that ends while the page stayed open** can be as designed: the tab was hidden or asleep for more
+than a few minutes, the site's settings changed, or the page reached
+[its limit of 12 hours](how-it-works.md#a-page-and-its-reports). If replays of visible pages always end
+about 10 minutes after the page was sent, the page's token is not being renewed. Check that `/_mcf/status`
+is requested about every 10 seconds, that nothing caches or rewrites its answer, and that in the last
+2 minutes of a token the answer has a `pageToken`.
+
+## After an update
+
+The library and the service name the version of their sync protocol, which is 1. Libraries from before
+version 1 are not supported. If **Server connected** stops showing after an update, check that every
+server runs a version 1 library.
 
 ## The page test
 
@@ -54,7 +118,7 @@ It works for 2 minutes.
 
 **Stays at "Test page opened".** Your page loaded as usual, without a captcha.
 
-- The dashboard says the server's decisions were not fresh: you are in one of the two states above.
+- The dashboard says the server's decisions were not fresh: you are in one of [the states above](#a-server-that-syncs-but-refuses-nobody).
   Wait for "Server connected" to show a recent sync, then reload the page in the test tab.
 - Otherwise the request never met the library, or the library was told to leave it alone. Check that
   `app.use(mcf(...))` comes before the route of that page, that it is mounted at the top level, and that

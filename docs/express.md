@@ -53,7 +53,8 @@ app.listen(3000);
 
 - Routes that come **before** `app.use(mcf(...))` are not protected. Put a health check there.
 - Mount it at the top level, not under a path (`app.use("/shop", mcf(...))`): the library answers
-  `/_mcf/status` and `/_mcf/setup` at the root of your site.
+  `/_mcf/status`, `/_mcf/summary` and `/_mcf/setup` at the root of your site.
+- It may stand before or after `express.json()`.
 - `siteOrigin` is what your browser's address bar shows for your app: `http://localhost:3000`, with the
   port, without a path.
 - `mcf(...)` throws at start when an option is missing or wrong, so a mistake shows at once.
@@ -84,9 +85,9 @@ If either does not happen, see [When it does not work](troubleshooting.md).
 
 ## Next
 
-- Protection starts with the default limits. You change them in the dashboard: see
+- Protection starts with the default limits. You change them with the `policy` option: see
   [Protection settings](policy.md).
 - If your visitors log in, pass `accountId` so pages are counted per account. That and the other
   choices are in [Options](options.md).
 - If your pages load data in the background, see [The page script](page-script.md).
-- Before you deploy, read [A deployment](hosted.md).
+- Before you deploy, read [A deployment](hosted.md) and [Privacy on your site](privacy.md).

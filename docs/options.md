@@ -26,11 +26,13 @@ server starts and not when a visitor arrives.
 | `serviceUrl` | The address of the service as your visitors' browsers reach it, without a slash at the end. Required. |
 | `siteOrigin` | Your website's origin, such as `https://www.example.com`. No path, query or wildcard. Required. See [below](#the-site-origin). |
 | `reportUrl` | The address your server uses to reach the service, when that is not `serviceUrl`. See [On your own computer](local.md). |
+| `policy` | The site's protection settings: limits, collection, bot checks. Leave it out and the stored settings, or the defaults of a new site, apply. See [Protection settings](policy.md). |
 | `protect(req)` | Returns `true` for a request the library should look at. Default: the method is `GET` or `HEAD`. |
 | `countResponse(req, res)` | Returns `true` for an answer that counts as content. Default: not `HEAD`, a status from 200 to 299, and a `Content-Type` that starts with `text/html` or `application/json`. |
 | `accountId(req)` | Returns your own id of the logged-in account as a text, or nothing. |
 | `clientIp(req)` | Returns the visitor's network address. Default: `req.socket.remoteAddress`. |
 | `secureCookies` | `true` to always mark the library's cookies `Secure`. Default: only when the connection itself is HTTPS. |
+| `startupWaitMs` | How long, counted from the call to `mcf(...)`, covered requests may wait for the first sync answer of a new process. Default: 3000. A whole number from 0 to 30000; 0 never holds a request. See [below](#the-start-of-a-process). |
 | `syncEveryMs` | How often the library syncs with the service. Leave it out and the service says; 5000 until it has. |
 | `freshForMs` | How long decisions are used without hearing from the service. Leave it out and the service says; 30000 until it has. |
 
@@ -39,8 +41,22 @@ not count as content.
 
 You rarely need to set the last two. If you do, your value stays in force on that server. Choose
 `freshForMs` longer than `syncEveryMs`, with room for a slow network and a retry. A longer
-sync interval means less traffic and slower decisions. A longer freshness time means the library
-keeps refusing for longer when the service cannot be reached.
+sync interval means less traffic and slower decisions. `freshForMs` is an upper limit: a sync that
+fails ends the use of the held decisions at once.
+
+## The start of a process
+
+A process that has just started cannot tell a bot from a visitor until the service has answered
+its first sync. So the requests the library covers wait for that answer, which usually takes less
+than a second, and are judged when it arrives. `startupWaitMs` is the longest they wait: when it
+has passed without an answer, they are served, and the process lets everyone through until a sync
+succeeds, as in any outage. [How it works](how-it-works.md#when-a-server-starts) has the details.
+
+- Leave it out unless your platform gives a new process less than 3 seconds to answer its first
+  request.
+- `0` never holds a request. A new process then serves everything, unprotected, until its first
+  sync is answered.
+- A value that is not a whole number from 0 to 30000 stops your server at start.
 
 ## Which requests are covered
 
@@ -67,12 +83,14 @@ Their callers keep no cookies, so every call would look like a new visitor.
 The library only sees requests that reach it.
 
 - With Express, routes that come before `app.use(mcf(...))` are not covered.
-- Mount it at the top level, not under a path. It answers `/_mcf/status` and `/_mcf/setup` at the
-  root of your site.
+- Mount it at the top level, not under a path. It answers `/_mcf/status`, `/_mcf/summary` and
+  `/_mcf/setup` at the root of your site, whatever `protect` says.
 - Pages answered from a CDN or shared cache in front of your server are neither counted nor
   refused.
-- An answer that sets the library's cookie will usually not be stored by a shared cache, which can
-  lower the cache's hit rate for first-time visitors.
+- A covered HTML page that is [linked to its reports](how-it-works.md#a-page-and-its-reports) is sent
+  with `Cache-Control: private, no-store`, because the link belongs to one visitor and one load. This
+  replaces the caching headers you set for that page. Leave a page out of `protect` if it must be
+  cached.
 
 ## The visitor's address
 
@@ -117,7 +135,7 @@ a browser supplies.
   server at start.
 - Server processes behind the same public website use the same origin.
 - Deployments on different origins, such as a staging site, each set their own. They can share one
-  site key.
+  site key, and then also share one set of [protection settings](policy.md#changing-the-policy).
 - If `siteOrigin` and the address bar differ, a solved captcha does nothing. The
   [page test](page-test.md) catches this.
 
